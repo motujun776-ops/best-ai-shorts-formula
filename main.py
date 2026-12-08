@@ -6,6 +6,7 @@ The full formula lives in README.md; this program outputs its compact form.
 """
 
 import os
+import re
 
 ENTRY = (
     "LOCK-HOOK-CAPTION: 0-2s paradox hook + receipt "
@@ -15,10 +16,23 @@ ENTRY = (
     "Re-hook every 6s. Tools: LLM script>TTS>CapCut caps>beat-cut>A/B hooks."
 )
 
+# The compact formula must carry all three locks, name the example Short's
+# hook, and stay link-free so it survives the 1-280 char gate unchanged.
+REQUIRED_MARKERS = ("LOCK-HOOK-CAPTION", "0-2s", "Captions:", "Re-hook", "Tools:")
+
+
+def validate(text: str) -> None:
+    assert 1 <= len(text) <= 280, f"entry length {len(text)} out of range"
+    assert text == text.strip(), "entry has leading/trailing whitespace"
+    assert "http" not in text and "www." not in text, "entry must not contain links"
+    missing = [m for m in REQUIRED_MARKERS if m not in text]
+    assert not missing, f"entry missing formula markers: {missing}"
+    assert re.search(r"\d+-\d+s", text), "entry must name its retention beats"
+
 
 def main() -> None:
     text = ENTRY.strip()
-    assert 1 <= len(text) <= 280, f"entry length {len(text)} out of range"
+    validate(text)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(text)
